@@ -9,6 +9,8 @@ import (
 
 func NewRouter(st *store.Store, logger *log.Logger) http.Handler {
 	mux := http.NewServeMux()
+	
+	mux.HandleFunc("GET /api/products", handleListProducts(st, logger))
 
 	return mux
 }

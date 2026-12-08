@@ -26,6 +26,18 @@ services:
     volumes:
       - ./backend/migrations:/migrations
 
+  seeds:
+    image: ghcr.io/kukymbr/goose-docker:3.28.0
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    environment:
+      - GOOSE_DRIVER=postgres
+      - GOOSE_DBSTRING=host=db port=5432 user=${DB_USER} password=${DB_PASSWORD} dbname=${DB_NAME}
+      - GOOSE_EXTRA_ARGS=-no-versioning
+    volumes:
+      - ./backend/seeds:/migrations
+
 volumes:
   db-data:
 

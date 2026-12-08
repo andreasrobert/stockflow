@@ -1,6 +1,8 @@
 package api
 
 import (
+	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -47,6 +49,54 @@ func handleListProducts(st *store.Store, logger *log.Logger) http.HandlerFunc {
 		resp := listProductsResponse{Data: products, Page: page, Limit: limit, Total: total}
 		if err := writeJSON(w, http.StatusOK, resp); err != nil {
 			logger.Printf("list products: write response: %v", err)
+		}
+	}
+}
+
+type adjustStockRequest struct {
+	Type string  `json:"type"`
+	Qty  int     `json:"qty"`
+	Note *string `json:"note"`
+}
+
+func handleAdjustStock(st *store.Store, logger *log.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.Atoi(r.PathValue("id"))
+		if err != nil || id < 1 {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "invalid product id", nil)
+			return
+		}
+
+		var req adjustStockRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeError(w, http.StatusBadRequest, "INVALID_BODY", `request body must be valid JSON, e.g. {"type": "in", "qty": 1, "note": "restock"}`, nil)
+			return
+		}
+		if req.Type != model.MovementIn && req.Type != model.MovementOut {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", `type must be "in" or "out"`, nil)
+			return
+		}
+		if req.Qty < 1 {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "qty must be an integer greater than 0", nil)
+			return
+		}
+
+		m, err := st.AdjustStock(r.Context(), id, req.Type, req.Qty, req.Note)
+
+		var insuf *model.InsufficientStockError
+		switch {
+		case errors.Is(err, model.ErrProductNotFound):
+			writeError(w, http.StatusNotFound, "NOT_FOUND", "product not found", nil)
+		case errors.As(err, &insuf):
+			writeError(w, http.StatusConflict, "INSUFFICIENT_STOCK", insuf.Error(), map[string]any{
+				"sku":       insuf.SKU,
+				"available": insuf.Available,
+			})
+		case err != nil:
+			logger.Printf("adjust stock: %v", err)
+			writeError(w, http.StatusInternalServerError, "INTERNAL", "internal server error", nil)
+		default:
+			writeJSON(w, http.StatusCreated, m)
 		}
 	}
 }

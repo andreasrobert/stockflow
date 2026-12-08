@@ -15,6 +15,17 @@ services:
     volumes:
       - db-data:/var/lib/postgresql
 
+  migrations:
+    image: ghcr.io/kukymbr/goose-docker:3.28.0
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - GOOSE_DRIVER=postgres
+      - GOOSE_DBSTRING=host=db port=5432 user=${DB_USER} password=${DB_PASSWORD} dbname=${DB_NAME}
+    volumes:
+      - ./backend/migrations:/migrations
+
 volumes:
   db-data:
 

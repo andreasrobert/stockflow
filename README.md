@@ -5,7 +5,7 @@ A small inventory module: products, stock adjustments, and sales orders (Postgre
 
 ## Prerequisites
 
-- Docker (with Docker Compose)
+- Docker
 - Go 1.27+
 
 ## How to run
@@ -29,6 +29,18 @@ docker compose up -d
 cd backend
 go run ./cmd/app
 ```
+
+
+## Tests
+
+The tests run against a real Postgres (`db-test` on port 5433), separate from the dev database. `docker compose up -d` from step 2 already starts it and runs the migrations on it. Each test empties the test tables at its start, so the data from the last test stays until the next run.
+
+```bash
+cd backend
+go test -count=1 ./...
+```
+
+- If `TEST_DATABASE_URL` is not set in `backend/.env`, the DB tests are skipped.
 
 
 ## API

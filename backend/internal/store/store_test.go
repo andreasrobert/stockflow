@@ -39,3 +39,20 @@ func newTestStore(t *testing.T) (*store.Store, *pgxpool.Pool) {
 	}
 	return store.New(pool), pool
 }
+
+// insertProduct adds a product with the given stock and returns its id.
+func insertProduct(t *testing.T, pool *pgxpool.Pool, sku string, stock int) int {
+	t.Helper()
+	var id int
+	err := pool.QueryRow(context.Background(), `
+			INSERT INTO products (sku, name, price, stock)
+			VALUES ($1, $1, 1000, $2)
+			RETURNING id
+		`,
+		sku, stock,
+	).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert product: %v", err)
+	}
+	return id
+}

@@ -21,15 +21,15 @@ type listProductsResponse struct {
 
 func handleListProducts(st *store.Store, logger *log.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		q := r.URL.Query()
-		search := strings.TrimSpace(q.Get("search"))
+		query := r.URL.Query()
+		search := strings.TrimSpace(query.Get("search"))
 
-		page, _ := strconv.Atoi(q.Get("page"))
+		page, _ := strconv.Atoi(query.Get("page"))
 		if page < 1 {
 			page = 1
 		}
 
-		limit, _ := strconv.Atoi(q.Get("limit"))
+		limit, _ := strconv.Atoi(query.Get("limit"))
 		if limit < 1 {
 			limit = 20
 		}
@@ -81,22 +81,22 @@ func handleAdjustStock(st *store.Store, logger *log.Logger) http.HandlerFunc {
 			return
 		}
 
-		m, err := st.AdjustStock(r.Context(), id, req.Type, req.Qty, req.Note)
+		movement, err := st.AdjustStock(r.Context(), id, req.Type, req.Qty, req.Note)
 
-		var insuf *model.InsufficientStockError
+		var insufficientErr *model.InsufficientStockError
 		switch {
 		case errors.Is(err, model.ErrProductNotFound):
 			writeError(w, http.StatusNotFound, "NOT_FOUND", "product not found", nil)
-		case errors.As(err, &insuf):
-			writeError(w, http.StatusConflict, "INSUFFICIENT_STOCK", insuf.Error(), map[string]any{
-				"sku":       insuf.SKU,
-				"available": insuf.Available,
+		case errors.As(err, &insufficientErr):
+			writeError(w, http.StatusConflict, "INSUFFICIENT_STOCK", insufficientErr.Error(), map[string]any{
+				"sku":       insufficientErr.SKU,
+				"available": insufficientErr.Available,
 			})
 		case err != nil:
 			logger.Printf("adjust stock: %v", err)
 			writeError(w, http.StatusInternalServerError, "INTERNAL", "internal server error", nil)
 		default:
-			writeJSON(w, http.StatusCreated, m)
+			writeJSON(w, http.StatusCreated, movement)
 		}
 	}
 }

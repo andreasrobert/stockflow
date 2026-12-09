@@ -92,14 +92,14 @@ func (s *Store) AdjustStock(ctx context.Context, productID int, movementType str
 		return model.StockMovement{}, fmt.Errorf("update stock: %w", err)
 	}
 
-	var m model.StockMovement
+	var movement model.StockMovement
 	err = tx.QueryRow(ctx, `
 			INSERT INTO stock_movements (product_id, type, qty, note)
 			VALUES ($1, $2, $3, $4)
 			RETURNING id, product_id, type, qty, note, created_at
 		`,
 		productID, movementType, qty, note,
-	).Scan(&m.ID, &m.ProductID, &m.Type, &m.Qty, &m.Note, &m.CreatedAt)
+	).Scan(&movement.ID, &movement.ProductID, &movement.Type, &movement.Qty, &movement.Note, &movement.CreatedAt)
 	if err != nil {
 		return model.StockMovement{}, fmt.Errorf("insert movement: %w", err)
 	}
@@ -107,5 +107,5 @@ func (s *Store) AdjustStock(ctx context.Context, productID int, movementType str
 	if err := tx.Commit(ctx); err != nil {
 		return model.StockMovement{}, fmt.Errorf("commit: %w", err)
 	}
-	return m, nil
+	return movement, nil
 }

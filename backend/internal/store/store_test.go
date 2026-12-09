@@ -56,3 +56,27 @@ func insertProduct(t *testing.T, pool *pgxpool.Pool, sku string, stock int) int 
 	}
 	return id
 }
+
+// stockOf returns the product's current stock straight from the DB.
+func stockOf(t *testing.T, pool *pgxpool.Pool, productID int) int {
+	t.Helper()
+	var stock int
+	err := pool.QueryRow(context.Background(),
+		`SELECT stock FROM products WHERE id = $1`, productID).Scan(&stock)
+	if err != nil {
+		t.Fatalf("read stock: %v", err)
+	}
+	return stock
+}
+
+// movementCount returns how many stock_movements rows the product has.
+func movementCount(t *testing.T, pool *pgxpool.Pool, productID int) int {
+	t.Helper()
+	var count int
+	err := pool.QueryRow(context.Background(),
+		`SELECT count(*) FROM stock_movements WHERE product_id = $1`, productID).Scan(&count)
+	if err != nil {
+		t.Fatalf("count movements: %v", err)
+	}
+	return count
+}

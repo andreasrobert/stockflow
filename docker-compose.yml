@@ -38,6 +38,34 @@ services:
     volumes:
       - ./backend/seeds:/migrations
 
+  # Test Services
+  db-test:
+    image: postgres:19
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: stockflow_test
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d stockflow_test"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+    tmpfs:
+      - /var/lib/postgresql
+
+  migrations-test:
+    image: ghcr.io/kukymbr/goose-docker:3.28.0
+    depends_on:
+      db-test:
+        condition: service_healthy
+    environment:
+      - GOOSE_DRIVER=postgres
+      - GOOSE_DBSTRING=host=db-test port=5432 user=${DB_USER} password=${DB_PASSWORD} dbname=stockflow_test
+    volumes:
+      - ./backend/migrations:/migrations
+
 volumes:
   db-data:
-
+  
